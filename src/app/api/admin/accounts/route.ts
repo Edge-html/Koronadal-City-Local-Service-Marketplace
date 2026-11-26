@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminServices } from "@/lib/firebase-admin";
 import { deletePrivateFiles } from "@/lib/supabase-storage";
+import { escapeEmailHtml, sendTransactionalEmailDetailed } from "@/lib/server-email";
 
 export const runtime = "nodejs";
 
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
     const accounts = users.map((user) => ({
       uid: user.uid,
       email: user.email ?? "",
+      emailVerified: Boolean(user.emailVerified),
       name: user.displayName || String(profiles.get(user.uid)?.fullName ?? ""),
       role: String(profiles.get(user.uid)?.role ?? "unlinked"),
       createdAt: user.metadata.creationTime ?? "",
@@ -56,6 +58,64 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[admin-accounts] list failed", error);
     return NextResponse.json({ error: "Could not load account records." }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const access = await requireAdmin(request);
+    if ("response" in access) return access.response;
+    const { auth } = access;
+    const body = await request.json().catch(() => null) as { uid?: string } | null;
+    const uid = String(body?.uid ?? "");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) {
+      return NextResponse.json({ error: "Choose a valid account." }, { status: 400 });
+    }
+    const target = await auth.getUser(uid).catch(() => null);
+    if (!target || !target.email) {
+      return NextResponse.json({ error: "This account does not have an email address." }, { status: 404 });
+    }
+    if (target.disabled) {
+      return NextResponse.json({ error: "This account is disabled." }, { status: 400 });
+    }
+    if (target.emailVerified) {
+      return NextResponse.json({ error: "This email address is already verified." }, { status: 400 });
+    }
+
+    const firebaseLink = await auth.generateEmailVerificationLink(target.email);
+    const generated = new URL(firebaseLink);
+    const mode = generated.searchParams.get("mode");
+    const oobCode = generated.searchParams.get("oobCode");
+    const apiKey = generated.searchParams.get("apiKey");
+    if (mode !== "verifyEmail" || !oobCode || !apiKey) {
+      throw new Error("Invalid verification link generated.");
+    }
+    const origin = (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin || "https://kclsm.vercel.app").replace(/\/$/, "");
+    const action = new URL("/auth/action", `${origin}/`);
+    action.searchParams.set("mode", mode);
+    action.searchParams.set("oobCode", oobCode);
+    action.searchParams.set("apiKey", apiKey);
+    const link = action.toString();
+
+    const name = escapeEmailHtml(target.displayName?.trim() || "there");
+    const safeLink = escapeEmailHtml(link);
+    const sent = await sendTransactionalEmailDetailed({
+      to: target.email,
+      subject: "Verify your KoroHanap email address",
+      text: `Hi ${target.displayName?.trim() || "there"}, confirm your email address to finish setting up your KoroHanap account: ${link}`,
+      html: `<!doctype html><html><body style="margin:0;background:#e8ecf6;font-family:Arial,Helvetica,sans-serif;color:#001f5f"><div style="padding:32px 12px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #c5cfe8;border-radius:16px;overflow:hidden"><div style="padding:22px 28px;background:#001f5f;border-bottom:4px solid #f8b800;color:#f2f2f0;font-size:18px;font-weight:700">KoroHanap</div><div style="padding:32px 28px"><p style="margin:0 0 8px;color:#4c619e">Hi ${name},</p><h1 style="margin:0 0 14px;font-size:24px;line-height:1.3;color:#001f5f">Verify your email address</h1><p style="margin:0 0 24px;line-height:1.65;color:#18346b">Confirm your email address to finish setting up your KoroHanap account.</p><p style="margin:0 0 24px"><a href="${safeLink}" style="display:inline-block;padding:13px 21px;border-radius:8px;background:#001f5f;color:#f2f2f0;font-weight:700;text-decoration:none">Verify email address</a></p><p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#4c619e">If the button does not work, copy and paste this link into your browser:<br><a href="${safeLink}" style="color:#224085;word-break:break-all">${safeLink}</a></p></div></div></div></body></html>`,
+    });
+    if (!sent.ok) {
+      return NextResponse.json({
+        error: sent.reason === "not_configured"
+          ? "Email relay is not configured on this server. Have the user sign in and click Resend on the Verify Email screen."
+          : "Could not send verification email via the relay. Check Email alerts diagnostics.",
+      }, { status: 503 });
+    }
+    return NextResponse.json({ ok: true, email: target.email });
+  } catch (error) {
+    console.error("[admin-accounts] verification email failed", error);
+    return NextResponse.json({ error: "Could not send the verification email." }, { status: 500 });
   }
 }
 

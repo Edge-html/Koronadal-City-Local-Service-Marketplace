@@ -42,9 +42,9 @@ export function ActionNotifications({
     : actions.reduce((total, item) => total + item.count, 0);
 
   return <div className="relative shrink-0">
-    <button type="button" className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-blue-800 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600" aria-label={`Notifications${count ? `, ${count} need attention` : ""}`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <button type="button" className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-periwinkle/50 bg-white/10 text-newsprint transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold" aria-label={`Notifications${count ? `, ${count} need attention` : ""}`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       <Bell size={20} strokeWidth={1.8} />
-      {count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-white bg-red-600 px-1 text-[10px] font-semibold text-white shadow-sm">{count > 99 ? "99+" : count}</span> : null}
+      {count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-navy bg-gold px-1 text-[10px] font-bold text-navy shadow-sm">{count > 99 ? "99+" : count}</span> : null}
     </button>
     {open ? <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
       <div className="border-b border-stone-200 px-4 py-3"><p className="text-sm font-semibold text-ink-black">Needs your attention</p><p className="caption mt-1">{count ? `${count} item${count === 1 ? "" : "s"} waiting for your next step` : "You’re all caught up."}</p></div>

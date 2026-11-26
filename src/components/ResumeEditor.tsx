@@ -200,6 +200,15 @@ export function ResumeEditor({ worker, onUpdated }: { worker: Worker; onUpdated?
         ) : null}
       </div>
 
+      <Notice tone="warning">
+        <span className="flex items-start gap-2">
+          <AlertTriangle size={15} strokeWidth={2} className="mt-0.5 shrink-0" />
+          <span>
+            <strong>Public visibility warning:</strong> Your uploaded resume summary, name, years of experience, and selected skills will be seen in public on your KoroHanap profile. Do not include private home addresses, IDs, or personal contact details you do not want everyone to see.
+          </span>
+        </span>
+      </Notice>
+
       {error ? <Notice tone="alert">{error}</Notice> : null}
       {saved && !error ? <Notice>Resume saved to your profile.</Notice> : null}
 
@@ -316,7 +325,7 @@ export function ResumeEditor({ worker, onUpdated }: { worker: Worker; onUpdated?
                         ? current.filter((item) => item !== skill)
                         : current.length < 20 ? [...current, skill] : current);
                     }}
-                    className="accent-black"
+                    className="accent-ink-black"
                   />
                   {skill}
                 </label>

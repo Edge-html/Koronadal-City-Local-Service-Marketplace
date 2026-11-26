@@ -48,6 +48,7 @@ export interface ProPaymentSettings {
 export interface AdminAccount {
   uid: string;
   email: string;
+  emailVerified?: boolean;
   name: string;
   role: string;
   createdAt: string;
@@ -128,6 +129,24 @@ export async function listAdminAccounts(): Promise<AdminAccount[]> {
 
 export async function deleteAdminAccount(uid: string): Promise<{ storageCleanupIncomplete: boolean }> {
   return adminAccountsRequest<{ storageCleanupIncomplete: boolean }>("DELETE", uid);
+}
+
+export async function sendAdminAccountVerification(uid: string): Promise<{ ok: boolean; email?: string }> {
+  const token = await getFirebaseAuth().currentUser?.getIdToken();
+  if (!token) throw new Error("Sign in to continue.");
+  const response = await fetch("/api/admin/accounts", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + token,
+    },
+    body: JSON.stringify({ uid }),
+  });
+  const result = await response.json().catch(() => null) as { ok?: boolean; email?: string; error?: string } | null;
+  if (!response.ok) {
+    throw new Error(result?.error || "Could not send verification email.");
+  }
+  return { ok: Boolean(result?.ok), email: result?.email };
 }
 
 import { computeTotals, pesos } from "@/lib/commission";
@@ -266,6 +285,7 @@ export interface WorkerDraft {
   email: string;
   categoryId: string;
   serviceIds?: string[];
+  skills?: string[];
   barangay: string;
   serviceAreas: string[];
   bio: string;
@@ -359,6 +379,13 @@ export async function addService(input: { name: string; scope: string }) {
 
 export async function setWorkerServices(workerId: string, serviceIds: string[]) {
   await marketplaceAction({ operation: "setWorkerServices", workerId, serviceIds });
+}
+
+export async function createWorkerOffersBulk(
+  workerId: string,
+  offers: Array<{ title: string; categoryId: string; description: string; priceFrom: number; barangay: string }>,
+) {
+  await marketplaceAction({ operation: "createWorkerOffersBulk", workerId, offers });
 }
 
 export async function getProPaymentInfo() {

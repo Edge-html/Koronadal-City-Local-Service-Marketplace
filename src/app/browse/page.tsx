@@ -143,23 +143,23 @@ function BrowseInner() {
 
   return <section className="container-page py-8 sm:py-10">
     {!firebaseConfigured ? <FirebaseSetupNotice className="mt-8" /> : <>
-      <header className="relative isolate mx-auto max-w-4xl overflow-hidden rounded-2xl px-3 py-5 text-center sm:px-6 sm:py-6">
+      <header className="relative isolate mx-auto max-w-4xl overflow-hidden rounded-2xl border border-periwinkle/40 bg-navy px-4 py-6 text-center text-newsprint shadow-md sm:px-8 sm:py-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
           style={{
             backgroundImage:
-              "linear-gradient(180deg, rgba(245,245,242,.12) 0%, rgba(245,245,242,.34) 52%, #f5f5f2 100%), linear-gradient(90deg, rgba(245,245,242,.86), rgba(245,245,242,.62)), url('/images/service-sign.webp')",
+              "linear-gradient(180deg, rgba(0,31,95,.82) 0%, rgba(0,31,95,.92) 70%, #001F5F 100%), url('/images/service-sign.webp')",
             backgroundRepeat: "no-repeat",
-            backgroundSize: "100% 100%, 100% 100%, cover",
-            backgroundPosition: "center, center, center 42%",
+            backgroundSize: "100% 100%, cover",
+            backgroundPosition: "center, center 42%",
           }}
         />
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-700">Koronadal City services</p>
-        <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-ink-black sm:text-[36px]">Find the right local service provider</h1>
-        <p className="mx-auto mt-2 max-w-[64ch] text-[15px] leading-relaxed text-stone-600">Search verified workers, compare service rates, and browse their service offers before you get in touch.</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold">Koronadal City services</p>
+        <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-newsprint sm:text-[36px]">Find the right local service provider</h1>
+        <p className="mx-auto mt-2 max-w-[64ch] text-[15px] leading-relaxed text-newsprint/85">Search verified workers, compare service rates, and browse their service offers before you get in touch.</p>
 
-        <form onSubmit={(event) => event.preventDefault()} className="mt-6 grid overflow-hidden rounded-xl border border-stone-300 bg-white p-2 shadow-sm md:grid-cols-[minmax(0,1fr)_250px_auto]">
+        <form onSubmit={(event) => event.preventDefault()} className="mt-6 grid overflow-hidden rounded-xl border border-periwinkle/40 bg-white p-2 text-ink-black shadow-sm md:grid-cols-[minmax(0,1fr)_250px_auto]">
           <label className="flex min-h-12 items-center gap-3 px-3 text-left">
             <Search size={19} className="shrink-0 text-stone-500" aria-hidden />
             <span className="sr-only">Service or worker</span>
@@ -173,27 +173,27 @@ function BrowseInner() {
               {BARANGAYS.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
-          <button type="submit" className="btn-primary min-h-12 rounded-lg px-6"><Search size={15} />Find workers</button>
+          <button type="submit" className="btn-primary min-h-12 rounded-lg border-gold bg-gold px-6 font-semibold text-navy hover:border-gold-200 hover:bg-gold-200"><Search size={15} />Find workers</button>
         </form>
 
-        <div className="mt-3 flex items-center gap-2 rounded-lg bg-blue-50 px-4 py-3 text-left text-[13px] text-blue-950">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-blue-700 text-xs font-bold text-white" aria-hidden>i</span>
+        <div className="mt-3 flex items-center gap-2 rounded-lg border border-periwinkle/35 bg-white/10 px-4 py-3 text-left text-[13px] text-newsprint">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gold text-xs font-bold text-navy" aria-hidden>i</span>
           <p>Compare worker profiles and service offers. Agree on the work and final price together in private chat.</p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-ink-black">
           <label className="sr-only" htmlFor="feed-service">Service</label>
-          <select id="feed-service" value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-10 rounded-full border border-stone-300 bg-white px-4 text-[13px] text-stone-700 outline-none focus:border-blue-600">
+          <select id="feed-service" value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-10 rounded-full border border-periwinkle/50 bg-white px-4 text-[13px] text-ink-black outline-none focus:border-gold">
             <option value="">All services</option>
             {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
           <label className="sr-only" htmlFor="feed-rating">Minimum rating</label>
-          <select id="feed-rating" value={minRating} onChange={(event) => setMinRating(event.target.value)} className="min-h-10 rounded-full border border-stone-300 bg-white px-4 text-[13px] text-stone-700 outline-none focus:border-blue-600">
+          <select id="feed-rating" value={minRating} onChange={(event) => setMinRating(event.target.value)} className="min-h-10 rounded-full border border-periwinkle/50 bg-white px-4 text-[13px] text-ink-black outline-none focus:border-gold">
             <option value="0">Any rating</option><option value="4">4.0+ stars</option><option value="4.5">4.5+ stars</option>
           </select>
-          <button type="button" aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly((value) => !value)} className={`min-h-10 rounded-full border px-4 text-[13px] transition-colors ${verifiedOnly ? "border-blue-700 bg-blue-50 text-blue-900" : "border-stone-300 bg-white text-stone-700 hover:border-blue-400"}`}><BadgeCheck size={14} className="mr-1 inline" />Verified</button>
-          <button type="button" aria-pressed={tesdaOnly} onClick={() => setTesdaOnly((value) => !value)} className={`min-h-10 rounded-full border px-4 text-[13px] transition-colors ${tesdaOnly ? "border-blue-700 bg-blue-50 text-blue-900" : "border-stone-300 bg-white text-stone-700 hover:border-blue-400"}`}>TESDA certified</button>
-          {activeFilters > 0 ? <button type="button" onClick={clearFilters} className="min-h-10 px-2 text-[13px] font-medium text-blue-700 hover:text-blue-900"><SlidersHorizontal size={13} className="mr-1 inline" />Clear filters</button> : null}
+          <button type="button" aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly((value) => !value)} className={`min-h-10 rounded-full border px-4 text-[13px] transition-colors ${verifiedOnly ? "border-gold bg-gold font-semibold text-navy" : "border-periwinkle/50 bg-white/15 text-newsprint hover:bg-white/25"}`}><BadgeCheck size={14} className="mr-1 inline" />Verified</button>
+          <button type="button" aria-pressed={tesdaOnly} onClick={() => setTesdaOnly((value) => !value)} className={`min-h-10 rounded-full border px-4 text-[13px] transition-colors ${tesdaOnly ? "border-gold bg-gold font-semibold text-navy" : "border-periwinkle/50 bg-white/15 text-newsprint hover:bg-white/25"}`}>TESDA certified</button>
+          {activeFilters > 0 ? <button type="button" onClick={clearFilters} className="min-h-10 px-2 text-[13px] font-medium text-gold hover:text-gold-200"><SlidersHorizontal size={13} className="mr-1 inline" />Clear filters</button> : null}
         </div>
       </header>
 

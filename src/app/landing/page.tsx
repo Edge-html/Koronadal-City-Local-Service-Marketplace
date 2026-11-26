@@ -23,7 +23,7 @@ import { ServiceOffersSection } from "@/components/home/ServiceOffersSection";
 export default function LandingPage() {
   return (
     <>
-      <div className="bg-newsprint">
+      <div className="bg-gradient-to-b from-navy via-[#002878] to-navy pb-12 text-newsprint">
         <Hero />
         <TrustBar />
       </div>

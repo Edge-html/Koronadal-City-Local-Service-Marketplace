@@ -139,7 +139,9 @@ export default function WorkerProfilePage() {
               <p className="caption mt-0.5">
                 Households read this before sending a request
               </p>
-              <Notice>Public profile notice: your name, photo, service, service rate, work areas, experience, skills, and any enabled profile details can be seen by households. Your signup email, phone number, and verification documents remain private.</Notice>
+              <Notice tone="warning" className="mt-2">
+                <strong>Public visibility warning:</strong> Your name, photo, services, starting rate, work areas, experience, skills, resume summary, portfolio, and any enabled profile details will be seen in public by households and visitors. Your signup email, phone number, and verification IDs remain private.
+              </Notice>
             </div>
 
             {error ? <Notice tone="alert">{error}</Notice> : null}

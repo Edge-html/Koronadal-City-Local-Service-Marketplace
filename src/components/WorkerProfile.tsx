@@ -542,7 +542,7 @@ function RequestPanel({ worker }: { worker: Worker }) {
           <p className="caption mt-1">JPG, PNG, or WebP · up to 4 MB</p>
         </div>
         <label className="flex items-start gap-2 text-[12px] leading-[1.45] text-stone-600">
-          <input type="checkbox" checked={reviewEmailOptIn} onChange={(event) => setReviewEmailOptIn(event.target.checked)} className="mt-0.5 accent-black" />
+          <input type="checkbox" checked={reviewEmailOptIn} onChange={(event) => setReviewEmailOptIn(event.target.checked)} className="mt-0.5 accent-ink-black" />
           <span>Email me a link to review this worker after the job is marked complete.</span>
         </label>
       </div>

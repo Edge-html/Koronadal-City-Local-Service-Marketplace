@@ -81,22 +81,28 @@ export default function HomePage() {
 function CustomerMasthead() {
   const { customerCount, customerError } = useActivity();
   return (
-    <section className="container-page relative isolate pb-4 pt-14 sm:pb-6 sm:pt-20">
-      <p className="font-[family-name:var(--font-system-ui)] text-[10px] uppercase tracking-[-0.3px] text-stone-500">
-        Services posted by local workers
-      </p>
-      <h1 className="mt-3 max-w-[18ch] font-[family-name:var(--font-display)] text-[44px] leading-[1.05] font-medium tracking-[-0.02em] text-ink-black sm:text-[56px]">
-        Find the service you need.
-      </h1>
-      <p className="mt-4 max-w-[54ch] text-[16px] leading-[1.5] text-stone-600">
-        Browse real work offers posted by verified Koronadal workers. Open a
-        profile to see all of their services or send them a message.
-      </p>
-      <div className="mt-6 flex flex-col gap-3">
-        {customerError ? <p role="alert" className="attention text-sm">{customerError}</p> : <AttentionNotice count={customerCount} href="/dashboard/customer">{customerCount ? "You have job requests or completed work waiting for your response in My requests." : "Choose a service below, then message the worker or open their profile."}</AttentionNotice>}
-        <FlowGuide steps={CUSTOMER_STEPS} />
+    <>
+      <div className="bg-gradient-to-b from-navy via-[#002878] to-navy py-12 text-newsprint sm:py-14">
+        <section className="container-page relative isolate">
+          <p className="font-[family-name:var(--font-system-ui)] text-[10px] uppercase tracking-[-0.3px] text-periwinkle">
+            Services posted by local workers
+          </p>
+          <h1 className="mt-3 max-w-[18ch] font-[family-name:var(--font-display)] text-[44px] leading-[1.05] font-medium tracking-[-0.02em] text-newsprint sm:text-[56px]">
+            Find the service you need.
+          </h1>
+          <p className="mt-4 max-w-[54ch] text-[16px] leading-[1.5] text-newsprint/85">
+            Browse real work offers posted by verified Koronadal workers. Open a
+            profile to see all of their services or send them a message.
+          </p>
+        </section>
       </div>
-    </section>
+      <section className="container-page pb-4 pt-6">
+        <div className="flex flex-col gap-3">
+          {customerError ? <p role="alert" className="attention text-sm">{customerError}</p> : <AttentionNotice count={customerCount} href="/dashboard/customer">{customerCount ? "You have job requests or completed work waiting for your response in My requests." : "Choose a service below, then message the worker or open their profile."}</AttentionNotice>}
+          <FlowGuide steps={CUSTOMER_STEPS} />
+        </div>
+      </section>
+    </>
   );
 }
 

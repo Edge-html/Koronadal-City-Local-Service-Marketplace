@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { Upload } from "lucide-react";
+import { AlertTriangle, Upload } from "lucide-react";
 import { Card, Notice } from "@/components/ui";
 import { ActionButton } from "@/components/JobCard";
 import { addPortfolioEntry } from "@/lib/data";
@@ -78,6 +78,15 @@ export function PortfolioForm({
           Show households examples of your work. Published entries appear on your public profile.
         </p>
       </div>
+
+      <Notice tone="warning">
+        <span className="flex items-start gap-2">
+          <AlertTriangle size={15} strokeWidth={2} className="mt-0.5 shrink-0" />
+          <span>
+            <strong>Public visibility warning:</strong> The job title, notes, and before/after photos you publish here will be visible in public to anyone browsing your profile.
+          </span>
+        </span>
+      </Notice>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>

@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="10" fill="#09265f" />
+  <rect width="64" height="64" rx="10" fill="#001F5F" />
+  <rect x="10" y="50" width="44" height="4" rx="2" fill="#F8B800" />
   <text
     x="32"
-    y="42"
-    fill="#fff"
+    y="41"
+    fill="#F2F2F0"
     font-family="Arial, Helvetica, sans-serif"
-    font-size="29"
+    font-size="28"
     font-weight="700"
     letter-spacing="-2"
     text-anchor="middle"

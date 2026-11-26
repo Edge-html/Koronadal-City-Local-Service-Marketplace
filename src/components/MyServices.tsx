@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Eye,
   EyeOff,
   Megaphone,
   MessageSquare,
   Plus,
+  Trash2,
   Users,
 } from "lucide-react";
 import { ActionButton } from "@/components/JobCard";
@@ -23,6 +25,7 @@ import { BARANGAYS, CATEGORY_MAP } from "@/lib/constants";
 import { formatPeso } from "@/lib/commission";
 import {
   createOffer,
+  createWorkerOffersBulk,
   listInquiriesForWorker,
   listOffersForWorker,
   setOfferStatus,
@@ -350,6 +353,26 @@ export function MyServices({ worker }: { worker: Worker }) {
 
 /* ------------------------------------------------------------------ */
 
+type OfferDraftRow = {
+  id: string;
+  title: string;
+  categoryId: string;
+  description: string;
+  price: string;
+  barangay: string;
+};
+
+function makeOfferRow(worker: Worker): OfferDraftRow {
+  return {
+    id: crypto.randomUUID(),
+    title: "",
+    categoryId: worker.categoryId,
+    description: "",
+    price: String(worker.serviceRate || ""),
+    barangay: worker.barangay || BARANGAYS[0],
+  };
+}
+
 function OfferForm({
   worker,
   onDone,
@@ -358,34 +381,61 @@ function OfferForm({
   onDone: () => Promise<void>;
 }) {
   const categories = useServiceCategories();
-  const [title, setTitle] = useState("");
-  const [categoryId, setCategoryId] = useState(worker.categoryId);
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState(String(worker.serviceRate || ""));
-  const [barangay, setBarangay] = useState(worker.barangay || BARANGAYS[0]);
+  const [rows, setRows] = useState<OfferDraftRow[]>(() => [makeOfferRow(worker)]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const priceNum = Number(price) || 0;
-  const descriptionLength = description.trim().length;
-  const valid = title.trim().length >= 3 && (descriptionLength === 0 || descriptionLength >= 10) && descriptionLength <= 2000 && priceNum > 0;
+  function updateRow(id: string, patch: Partial<OfferDraftRow>) {
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  }
+
+  function addRow() {
+    if (rows.length >= 50) return;
+    setRows((current) => [...current, makeOfferRow(worker)]);
+  }
+
+  function removeRow(id: string) {
+    setRows((current) => (current.length <= 1 ? current : current.filter((row) => row.id !== id)));
+  }
+
+  const allValid = rows.length > 0 && rows.every((row) => {
+    const priceNum = Number(row.price) || 0;
+    const descLen = row.description.trim().length;
+    return row.title.trim().length >= 3
+      && (descLen === 0 || descLen >= 10)
+      && descLen <= 2000
+      && priceNum > 0;
+  });
 
   async function run() {
     setBusy(true);
     setError("");
+    const payload = rows.map((row) => ({
+      title: row.title.trim(),
+      categoryId: row.categoryId,
+      description: row.description.trim(),
+      priceFrom: Number(row.price) || 0,
+      barangay: row.barangay,
+    }));
     try {
-      await createOffer(worker, {
-        title: title.trim(),
-        categoryId,
-        description: description.trim(),
-        priceFrom: priceNum,
-        barangay,
-      });
+      if (payload.length === 1) {
+        await createOffer(worker, payload[0]);
+      } else {
+        try {
+          await createWorkerOffersBulk(worker.id, payload);
+        } catch {
+          for (const item of payload) {
+            await createOffer(worker, item);
+          }
+        }
+      }
       await onDone();
     } catch (err) {
       console.error("[my-services] create failed:", err);
       setError(
-        "Could not post the offer. If this mentions permissions, the deployed Firestore rules predate this feature — see the README.",
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not post the offer(s). If this mentions permissions, check the deployed Firestore rules.",
       );
     } finally {
       setBusy(false);
@@ -394,100 +444,152 @@ function OfferForm({
 
   return (
     <Card className="flex flex-col gap-4 p-5">
-      <div>
-      <h3 className="text-[16px] leading-[1.3] font-medium tracking-[-0.32px] text-ink-black">
-          Post a service offer
-        </h3>
-        <p className="caption mt-0.5">
-          Visible to every signed-in household browsing that trade. Set a
-          starting price rather than a fixed one — you confirm the scope when
-          they respond.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-[16px] leading-[1.3] font-medium tracking-[-0.32px] text-ink-black">
+            Post service offers ({rows.length})
+          </h3>
+          <p className="caption mt-0.5">
+            Add one or many jobs you offer. Set a starting price rather than a fixed one — you confirm the final scope in chat.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn-neutral btn-sm"
+          disabled={busy || rows.length >= 50}
+          onClick={addRow}
+        >
+          <Plus size={13} strokeWidth={1.75} />
+          Add another job
+        </button>
       </div>
+
+      <Notice tone="warning">
+        <span className="flex items-start gap-2">
+          <AlertTriangle size={15} strokeWidth={2} className="mt-0.5 shrink-0" />
+          <span>
+            <strong>Public visibility warning:</strong> Every service offer you post here (job title, trade, starting rate, area, and scope) will be seen in public by households and visitors on KoroHanap.
+          </span>
+        </span>
+      </Notice>
 
       {error ? <Notice tone="alert">{error}</Notice> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="label" htmlFor="of-title">
-            What you offer <span className="text-rose-700">*</span>
-          </label>
-          <input
-            id="of-title"
-            className="field"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Kitchen cabinet fabrication and refitting"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="of-cat">
-            Trade <span className="text-rose-700">*</span>
-          </label>
-          <select
-            id="of-cat"
-            className="field"
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-          >
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="of-price">
-            Starting service rate (PHP) <span className="text-rose-700">*</span>
-          </label>
-          <input
-            id="of-price"
-            className="field"
-            inputMode="decimal"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="1200"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="of-brgy">
-            Area you cover
-          </label>
-          <select
-            id="of-brgy"
-            className="field"
-            value={barangay}
-            onChange={(e) => setBarangay(e.target.value)}
-          >
-            {BARANGAYS.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="flex flex-col gap-4">
+        {rows.map((row, index) => (
+          <div key={row.id} className="rounded-lg border border-stone-200 bg-bone/50 p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-black">
+                Job #{index + 1}
+              </p>
+              {rows.length > 1 ? (
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm text-stone-600"
+                  onClick={() => removeRow(row.id)}
+                  aria-label={`Remove job #${index + 1}`}
+                >
+                  <Trash2 size={13} />
+                  Remove
+                </button>
+              ) : null}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor={`of-title-${row.id}`}>
+                  What you offer <span className="text-rose-700">*</span>
+                </label>
+                <input
+                  id={`of-title-${row.id}`}
+                  className="field"
+                  value={row.title}
+                  onChange={(e) => updateRow(row.id, { title: e.target.value })}
+                  placeholder="Kitchen cabinet fabrication and refitting"
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor={`of-cat-${row.id}`}>
+                  Trade <span className="text-rose-700">*</span>
+                </label>
+                <select
+                  id={`of-cat-${row.id}`}
+                  className="field"
+                  value={row.categoryId}
+                  onChange={(e) => updateRow(row.id, { categoryId: e.target.value })}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor={`of-price-${row.id}`}>
+                  Starting service rate (PHP) <span className="text-rose-700">*</span>
+                </label>
+                <input
+                  id={`of-price-${row.id}`}
+                  className="field"
+                  inputMode="decimal"
+                  value={row.price}
+                  onChange={(e) => updateRow(row.id, { price: e.target.value })}
+                  placeholder="1200"
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor={`of-brgy-${row.id}`}>
+                  Area you cover
+                </label>
+                <select
+                  id={`of-brgy-${row.id}`}
+                  className="field"
+                  value={row.barangay}
+                  onChange={(e) => updateRow(row.id, { barangay: e.target.value })}
+                >
+                  {BARANGAYS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <label className="label" htmlFor={`of-desc-${row.id}`}>
+                Scope of work
+              </label>
+              <textarea
+                id={`of-desc-${row.id}`}
+                className="field min-h-[72px] resize-y"
+                value={row.description}
+                onChange={(e) => updateRow(row.id, { description: e.target.value })}
+                minLength={10}
+                maxLength={2000}
+                placeholder="Describe the service you provide"
+              />
+              <p className="caption mt-1">Optional. If provided, use at least 10 characters ({row.description.length}/2,000).</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div>
-        <label className="label" htmlFor="of-desc">
-          Scope of work
-        </label>
-        <textarea
-          id="of-desc"
-          className="field min-h-[80px] resize-y"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          minLength={10}
-          maxLength={2000}
-          placeholder="Describe the service you provide"
-        />
-        <p className="caption mt-1">Optional. If provided, use at least 10 characters ({description.length}/2,000).</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          className="btn-neutral btn-sm"
+          disabled={busy || rows.length >= 50}
+          onClick={addRow}
+        >
+          <Plus size={13} strokeWidth={1.75} />
+          Add another job ({rows.length}/50)
+        </button>
+        <ActionButton onClick={run} busy={busy} disabled={!allValid}>
+          {rows.length === 1 ? "Post offer" : `Post ${rows.length} job offers`}
+        </ActionButton>
       </div>
-
-      <ActionButton onClick={run} busy={busy} disabled={!valid}>
-        Post offer
-      </ActionButton>
     </Card>
   );
 }

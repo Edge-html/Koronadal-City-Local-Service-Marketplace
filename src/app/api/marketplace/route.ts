@@ -8,7 +8,7 @@ import { downloadPrivateFile } from "@/lib/supabase-storage";
 export const runtime = "nodejs";
 
 type JobEmailStage = "request_accepted" | "request_declined" | "quote_sent" | "quote_approved" | "agreement_confirmed" | "agreement_confirmed_customer" | "work_completed" | "payment_proof_submitted" | "payment_confirmed" | "review_received";
-type Operation = "emailDiagnostics" | "notifyWorkerNewRequest" | "notifyJobStage" | "notifyWorkerApproval" | "updateWorkerSkills" | "setWorkerServices" | "getProPaymentInfo" | "saveProPaymentSettings" | "submitProPaymentRequest" | "reviewProPaymentRequest" | "addService" | "acceptJob" | "confirmJobAgreement" | "approveQuote" | "completeJob" | "submitJobPayment" | "approveJobPayment" | "settleJob" | "submitReview" | "approveTopUp" | "rejectTopUp" | "migrateLegacyWorkers" | "resubmitCredentials" | "savePaymentSettings" | "setServiceEnabled";
+type Operation = "emailDiagnostics" | "notifyWorkerNewRequest" | "notifyJobStage" | "notifyWorkerApproval" | "updateWorkerSkills" | "setWorkerServices" | "createWorkerOffersBulk" | "getProPaymentInfo" | "saveProPaymentSettings" | "submitProPaymentRequest" | "reviewProPaymentRequest" | "addService" | "acceptJob" | "confirmJobAgreement" | "approveQuote" | "completeJob" | "submitJobPayment" | "approveJobPayment" | "settleJob" | "submitReview" | "approveTopUp" | "rejectTopUp" | "migrateLegacyWorkers" | "resubmitCredentials" | "savePaymentSettings" | "setServiceEnabled";
 
 function money(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -109,7 +109,7 @@ async function sendJobStageEmail(
     if (!to) return false;
     const title = String(job.title ?? "service request");
     const link = new URL(copy.path, origin).toString();
-    const html = `<div style="font-family:Arial,sans-serif;color:#171513;line-height:1.5"><h1 style="font-size:22px">${escapeEmailHtml(copy.heading)}</h1><p>${escapeEmailHtml(copy.detail)}</p><p><strong>Service:</strong> ${escapeEmailHtml(title)}</p><p><a href="${escapeEmailHtml(link)}" style="display:inline-block;background:#111;color:white;padding:12px 18px;border-radius:6px;text-decoration:none">Open KoroHanap</a></p></div>`;
+    const html = `<div style="font-family:Arial,sans-serif;color:#001f5f;line-height:1.5"><h1 style="font-size:22px">${escapeEmailHtml(copy.heading)}</h1><p>${escapeEmailHtml(copy.detail)}</p><p><strong>Service:</strong> ${escapeEmailHtml(title)}</p><p><a href="${escapeEmailHtml(link)}" style="display:inline-block;background:#001f5f;color:#f2f2f0;padding:12px 18px;border-radius:6px;text-decoration:none">Open KoroHanap</a></p></div>`;
     const delivered = await sendTransactionalEmail({
       to,
       subject: copy.subject(title),
@@ -182,6 +182,7 @@ export async function POST(request: NextRequest) {
       emailStage?: JobEmailStage;
       workerId?: string;
       serviceIds?: string[];
+      offers?: Array<{ title?: string; categoryId?: string; description?: string; priceFrom?: number; barangay?: string }>;
       skills?: string[];
       requestId?: string;
       reviewNote?: string;
@@ -425,7 +426,7 @@ export async function POST(request: NextRequest) {
     if (operation === "setWorkerServices") {
       const role = (await db.collection("users").doc(user.uid).get()).data()?.role;
       if (role !== "worker") return fail("Only worker accounts can manage their offered services.", 403);
-      if (!input.workerId || !Array.isArray(input.serviceIds) || input.serviceIds.length < 1 || input.serviceIds.length > 20
+      if (!input.workerId || !Array.isArray(input.serviceIds) || input.serviceIds.length < 1 || input.serviceIds.length > 100
         || input.serviceIds.some((id) => typeof id !== "string" || !/^[a-z0-9-]{2,60}$/.test(id))) {
         return fail("Select at least one valid service.");
       }
@@ -440,6 +441,75 @@ export async function POST(request: NextRequest) {
       if (!worker || worker.uid !== user.uid) return fail("This worker profile does not belong to you.", 403);
       await workerRef.update({ serviceIds, categoryId: serviceIds[0], updatedAt: new Date().toISOString() });
       return NextResponse.json({ ok: true });
+    }
+
+    if (operation === "createWorkerOffersBulk") {
+      const role = (await db.collection("users").doc(user.uid).get()).data()?.role;
+      if (role !== "worker" && role !== "admin") return fail("Only worker accounts can add job offers.", 403);
+      if (!input.workerId || !Array.isArray(input.offers) || input.offers.length < 1 || input.offers.length > 50) {
+        return fail("Add between 1 and 50 job offers at a time.");
+      }
+      const workerRef = db.collection("workers").doc(input.workerId);
+      const workerSnap = await workerRef.get();
+      const worker = workerSnap.data();
+      if (!worker || worker.uid !== user.uid) return fail("This worker profile does not belong to you.", 403);
+
+      const controls = await db.collection("serviceControls").get();
+      const customIds = controls.docs.filter((item) => item.data().custom === true).map((item) => item.id);
+      const knownIds = new Set([...CATEGORIES.map((category) => category.id), ...customIds]);
+      const disabledIds = new Set(controls.docs.filter((item) => item.data().enabled === false).map((item) => item.id));
+
+      const normalizedOffers = input.offers.map((item, idx) => {
+        const title = String(item?.title ?? "").trim();
+        const categoryId = String(item?.categoryId ?? worker.categoryId ?? "").trim();
+        const description = String(item?.description ?? "").trim();
+        const priceFrom = Number(item?.priceFrom ?? 0);
+        const barangay = String(item?.barangay ?? worker.barangay ?? "").trim();
+        if (title.length < 3 || title.length > 120) {
+          throw new MarketplaceError(`Job #${idx + 1}: title must be 3 to 120 characters.`);
+        }
+        if (!knownIds.has(categoryId) || disabledIds.has(categoryId)) {
+          throw new MarketplaceError(`Job #${idx + 1}: select an active service category.`);
+        }
+        if (description.length > 0 && (description.length < 10 || description.length > 2000)) {
+          throw new MarketplaceError(`Job #${idx + 1}: description must be 10 to 2,000 characters if provided.`);
+        }
+        if (!Number.isFinite(priceFrom) || priceFrom < 1 || priceFrom > 1000000) {
+          throw new MarketplaceError(`Job #${idx + 1}: enter a valid starting rate.`);
+        }
+        if (!barangay || barangay.length > 100) {
+          throw new MarketplaceError(`Job #${idx + 1}: select an area you cover.`);
+        }
+        return { title, categoryId, description, priceFrom, barangay };
+      });
+
+      const now = new Date().toISOString();
+      const batch = db.batch();
+      const existingServiceIds = Array.isArray(worker.serviceIds) && worker.serviceIds.length
+        ? worker.serviceIds.map(String)
+        : [String(worker.categoryId)];
+      const nextServiceIds = [...new Set([...existingServiceIds, ...normalizedOffers.map((item) => item.categoryId)])];
+
+      for (const offer of normalizedOffers) {
+        const ref = db.collection("offers").doc();
+        batch.set(ref, {
+          workerId: input.workerId,
+          workerUid: user.uid,
+          workerName: String(worker.fullName ?? "Worker"),
+          title: offer.title,
+          categoryId: offer.categoryId,
+          description: offer.description,
+          priceFrom: offer.priceFrom,
+          barangay: offer.barangay,
+          status: "open",
+          createdAt: now,
+        });
+      }
+      if (nextServiceIds.length !== existingServiceIds.length) {
+        batch.update(workerRef, { serviceIds: nextServiceIds, updatedAt: now });
+      }
+      await batch.commit();
+      return NextResponse.json({ ok: true, count: normalizedOffers.length });
     }
 
     if (operation === "updateWorkerSkills") {

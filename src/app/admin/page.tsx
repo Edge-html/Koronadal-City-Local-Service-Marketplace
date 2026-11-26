@@ -12,7 +12,7 @@ import {
 } from "@/components/ui";
 import { DOC_TYPES, type Job, type Worker } from "@/lib/types";
 import type { Category } from "@/lib/constants";
-import { addService, checkEmailDiagnostics, decideVerification, deleteAdminAccount, getDisabledServiceIds, getServiceCatalog, listAdminAccounts, listAllJobs, listPendingWorkers, migrateLegacyWorkers, retryWorkerRequestEmail, setServiceEnabled, type AdminAccount } from "@/lib/data";
+import { addService, checkEmailDiagnostics, decideVerification, deleteAdminAccount, getDisabledServiceIds, getServiceCatalog, listAdminAccounts, listAllJobs, listPendingWorkers, migrateLegacyWorkers, retryWorkerRequestEmail, sendAdminAccountVerification, setServiceEnabled, type AdminAccount } from "@/lib/data";
 import { formatDate } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useActivity } from "@/context/ActivityContext";
@@ -152,6 +152,20 @@ export default function AdminPage() {
     });
     return () => { cancelled = true; };
   }, [section, role]);
+
+  async function sendVerificationToAccount(account: AdminAccount) {
+    setAccountBusy(account.uid);
+    setAccountsError("");
+    setAccountsMessage("");
+    try {
+      const result = await sendAdminAccountVerification(account.uid);
+      setAccountsMessage(`Verification link sent to ${result.email ?? account.email}.`);
+    } catch (err) {
+      setAccountsError(err instanceof Error ? err.message : "Could not send verification email.");
+    } finally {
+      setAccountBusy(null);
+    }
+  }
 
   async function removeAccount(account: AdminAccount) {
     const accountLabel = account.name || account.email || "this account";
@@ -331,13 +345,25 @@ export default function AdminPage() {
             : accounts.length === 0 ? <p className="px-5 py-8 text-sm text-stone-500">No accounts found.</p>
             : <ul className="divide-y divide-stone-200">{accounts.map((account) => <li key={account.uid} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-ink-black">{account.name || "Unnamed account"}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-medium text-ink-black">{account.name || "Unnamed account"}</p>
+                  <Badge tone={account.emailVerified ? "verified" : "alert"}>
+                    {account.emailVerified ? "Email verified" : "Email unverified"}
+                  </Badge>
+                </div>
                 <p className="truncate text-sm text-stone-600">{account.email || "No email"}</p>
                 <p className="caption mt-1 capitalize">{account.role} · Joined {formatDate(account.createdAt)}</p>
               </div>
-              <button type="button" className="btn-neutral border-red-200 text-red-700 hover:bg-red-50" disabled={accountBusy !== null || account.uid === user?.uid || account.role === "admin"} onClick={() => removeAccount(account)}>
-                {accountBusy === account.uid ? "Deleting…" : account.uid === user?.uid ? "Current account" : account.role === "admin" ? "Admin protected" : "Delete account"}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {!account.emailVerified && account.email ? (
+                  <button type="button" className="btn-primary btn-sm" disabled={accountBusy !== null} onClick={() => sendVerificationToAccount(account)}>
+                    {accountBusy === account.uid ? "Sending…" : "Send verification"}
+                  </button>
+                ) : null}
+                <button type="button" className="btn-neutral border-red-200 text-red-700 hover:bg-red-50" disabled={accountBusy !== null || account.uid === user?.uid || account.role === "admin"} onClick={() => removeAccount(account)}>
+                  {accountBusy === account.uid ? "Working…" : account.uid === user?.uid ? "Current account" : account.role === "admin" ? "Admin protected" : "Delete account"}
+                </button>
+              </div>
             </li>)}</ul>}
         </Card> : null}
 

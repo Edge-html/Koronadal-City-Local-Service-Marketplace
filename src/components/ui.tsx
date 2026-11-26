@@ -348,23 +348,20 @@ export function Notice({
   children,
   className,
 }: {
-  tone?: "neutral" | "alert";
+  tone?: "neutral" | "alert" | "warning";
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div
-      role={tone === "alert" ? "alert" : "status"}
+      role={tone === "alert" || tone === "warning" ? "alert" : "status"}
       className={cx(
         "rounded-md border px-3 py-2.5 text-[13px] leading-[1.4]",
-        // The two tones used to differ only by a word of grey in the text
-        // colour, which is not a difference a reader can act on. Now that hue
-        // is gone entirely, an alert earns its own container: a hard ink
-        // border and a solid ink leading rule, so it reads as a distinct
-        // object rather than a slightly darker paragraph.
         tone === "alert"
           ? "border-ink-black bg-white text-ink-black [border-left-width:3px]"
-          : "border-stone-200 bg-bone text-stone-700",
+          : tone === "warning"
+            ? "border-gold bg-gold-100/75 text-navy [border-left-width:4px]"
+            : "border-stone-200 bg-bone text-stone-700",
         className,
       )}
     >

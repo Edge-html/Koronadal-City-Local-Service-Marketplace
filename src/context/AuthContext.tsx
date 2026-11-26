@@ -3,6 +3,8 @@
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
@@ -29,14 +31,22 @@ import type { Role } from "@/lib/types";
 export function verificationEmailError(error: unknown) {
   const code = (error as { code?: string })?.code ?? "";
   if (!code && error instanceof Error) return error.message;
-  if (code === "auth/too-many-requests") return "Firebase temporarily limited verification emails. Wait a few minutes, then try again.";
+  if (code === "auth/too-many-requests") return "Too many verification email requests. Wait a few minutes, then try again.";
   if (code === "auth/network-request-failed") return "Could not reach Firebase. Check your internet connection and try again.";
   if (code === "auth/operation-not-allowed") return "Email verification is unavailable because Email/Password sign-in is not enabled in Firebase Authentication.";
   if (code === "auth/user-disabled") return "This account is disabled. Contact the site administrator.";
   if (code === "auth/email-already-verified") return "This email is already verified. You can return to sign in.";
   if (code === "auth/invalid-continue-uri" || code === "auth/unauthorized-continue-uri") return "Firebase rejected the verification link destination. Check the authorized domains in Firebase Authentication settings.";
   if (code === "auth/user-token-expired") return "Your sign-in expired. Sign in again, then request a new verification link.";
-  return "Firebase could not send the verification email. Check the Firebase Authentication email template and try again.";
+  return "Could not send the verification email. Please try again in a moment.";
+}
+
+class CustomAuthEmailError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
 async function requestCustomAuthEmail(
@@ -52,7 +62,43 @@ async function requestCustomAuthEmail(
     body: JSON.stringify({ operation, email: options.email }),
   });
   const result = await response.json().catch(() => null) as { error?: string } | null;
-  if (!response.ok) throw new Error(result?.error || "Could not send the email. Please try again.");
+  if (!response.ok) {
+    throw new CustomAuthEmailError(
+      result?.error || "Could not send the email. Please try again.",
+      response.status,
+    );
+  }
+}
+
+async function sendVerificationWithFallback(targetUser: User) {
+  try {
+    await requestCustomAuthEmail("verification", { token: await targetUser.getIdToken() });
+    return;
+  } catch (error) {
+    // Respect definitive client/rate-limit refusals (already verified, cooldown),
+    // but fall back to Firebase's native verification email whenever the custom
+    // relay or Admin SDK is unconfigured or unavailable.
+    if (error instanceof CustomAuthEmailError && (error.status === 400 || error.status === 429)) {
+      throw error;
+    }
+    console.warn("[auth] custom verification relay unavailable, falling back to Firebase:", error);
+  }
+
+  const continueUrl = typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
+  try {
+    if (continueUrl) {
+      await sendEmailVerification(targetUser, { url: continueUrl });
+    } else {
+      await sendEmailVerification(targetUser);
+    }
+  } catch (fbError) {
+    const code = (fbError as { code?: string })?.code ?? "";
+    if (code === "auth/unauthorized-continue-uri" || code === "auth/invalid-continue-uri") {
+      await sendEmailVerification(targetUser);
+      return;
+    }
+    throw fbError;
+  }
 }
 
 interface AuthContextValue {
@@ -275,7 +321,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
       });
       try {
-        await requestCustomAuthEmail("verification", { token: await cred.user.getIdToken() });
+        await sendVerificationWithFallback(cred.user);
         try { sessionStorage.removeItem("korohanap:verification-email-failed"); } catch { /* storage is optional */ }
       } catch (error) {
         // The account exists; keep the user in the verification flow so they
@@ -322,15 +368,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const resetPassword = useCallback(async (email: string) => {
-    await requestCustomAuthEmail("passwordReset", { email });
+    try {
+      await requestCustomAuthEmail("passwordReset", { email });
+    } catch (error) {
+      if (error instanceof CustomAuthEmailError && error.status === 400) throw error;
+      console.warn("[auth] custom reset relay unavailable, falling back to Firebase:", error);
+      await sendPasswordResetEmail(getFirebaseAuth(), email);
+    }
   }, []);
 
   const sendVerificationEmail = useCallback(async () => {
     const current = getFirebaseAuth().currentUser;
     if (!current) throw new Error("Sign in to request an email verification link.");
     await current.reload();
-    if (current.emailVerified) throw new Error("This email is already verified. You can return to sign in.");
-    await requestCustomAuthEmail("verification", { token: await current.getIdToken() });
+    const refreshed = getFirebaseAuth().currentUser ?? current;
+    if (refreshed.emailVerified) throw new Error("This email is already verified. You can return to sign in.");
+    await sendVerificationWithFallback(refreshed);
   }, []);
 
   const refreshProfile = useCallback(async () => {

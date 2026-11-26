@@ -22,14 +22,14 @@ export function AuthShell({
 }) {
   const content = (
     <div className="w-full max-w-[420px]">
-      <header className="mb-6 flex flex-col gap-2">
-        <p className="font-[family-name:var(--font-system-ui)] text-[10px] uppercase tracking-[-0.3px] text-stone-500">
+      <header className="mb-6 flex flex-col gap-2 rounded-xl bg-navy px-5 py-4 text-newsprint shadow-sm">
+        <p className="font-[family-name:var(--font-system-ui)] text-[10px] uppercase tracking-[-0.3px] text-periwinkle">
           {eyebrow}
         </p>
-        <h1 className="text-[24px] leading-[1.2] font-medium tracking-[-0.48px] text-ink-black">
+        <h1 className="text-[24px] leading-[1.2] font-medium tracking-[-0.48px] text-newsprint">
           {firebaseConfigured ? title : "Accounts unavailable"}
         </h1>
-        <p className="text-[14px] leading-[1.45] text-stone-600">
+        <p className="text-[14px] leading-[1.45] text-newsprint/85">
           {firebaseConfigured
             ? description
             : "Accounts are unavailable until this deployment has Firebase configured."}
@@ -47,12 +47,12 @@ export function AuthShell({
 
   if (imageSrc) {
     return (
-      <section className="relative isolate overflow-hidden py-12 sm:py-16">
+      <section className="relative isolate overflow-hidden bg-navy py-12 sm:py-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
           style={{
-            backgroundImage: `linear-gradient(90deg, rgba(245,245,242,.72) 0%, rgba(245,245,242,.55) 52%, rgba(245,245,242,.22) 100%), linear-gradient(0deg, rgba(245,245,242,.32), transparent 52%), url('${imageSrc}')`,
+            backgroundImage: `linear-gradient(90deg, rgba(0,31,95,.92) 0%, rgba(0,31,95,.78) 52%, rgba(0,31,95,.48) 100%), linear-gradient(0deg, rgba(0,31,95,.55), transparent 52%), url('${imageSrc}')`,
             backgroundRepeat: "no-repeat",
             backgroundSize: "cover",
             backgroundPosition: "center",
@@ -69,8 +69,8 @@ export function AuthShell({
   }
 
   return (
-    <section className="container-page flex justify-center py-20">
-      {content}
+    <section className="bg-gradient-to-b from-navy/10 via-bone to-bone py-16">
+      <div className="container-page flex justify-center">{content}</div>
     </section>
   );
 }

@@ -11,11 +11,14 @@ import { cx } from "@/lib/utils";
  */
 export function Wordmark({
   href = "/landing",
+  variant = "dark",
   className,
 }: {
   href?: string;
+  variant?: "dark" | "light";
   className?: string;
 }) {
+  const light = variant === "light";
   return (
     <Link
       href={href}
@@ -27,12 +30,20 @@ export function Wordmark({
     >
       <span
         aria-hidden
-        className="flex h-6 w-6 items-center justify-center rounded-[3px] bg-char text-[11px] leading-none font-medium tracking-[-0.04em] text-newsprint"
+        className={cx(
+          "flex h-6 w-6 items-center justify-center rounded-[3px] text-[11px] leading-none font-bold tracking-[-0.04em]",
+          light ? "bg-gold text-navy" : "bg-char text-newsprint",
+        )}
       >
         KH
       </span>
-      <span className="text-[15px] leading-none font-medium tracking-[-0.02em] text-char">
-        Koro<span className="text-stone-500">Hanap</span>
+      <span
+        className={cx(
+          "text-[15px] leading-none font-medium tracking-[-0.02em]",
+          light ? "text-newsprint" : "text-char",
+        )}
+      >
+        Koro<span className={light ? "text-periwinkle" : "text-stone-500"}>Hanap</span>
       </span>
     </Link>
   );

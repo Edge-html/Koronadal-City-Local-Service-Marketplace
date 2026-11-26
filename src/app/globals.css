@@ -1,40 +1,40 @@
 @import "tailwindcss";
 
 @theme {
-  /* KoroHanap palette: deep navy, calm periwinkle, warm white, and gold. */
-  --color-newsprint: #f5f5f2;
+  /* Azul Brant official palette: deep navy (#001F5F), periwinkle (#6A7FC0), off-white (#F2F2F0), and gold (#F8B800). */
+  --color-newsprint: #f2f2f0;
   --color-bright-white: #ffffff;
-  --color-bone: #eef1f7;
-  --color-stone-200: #d9dfeb;
-  --color-stone-400: #8999bc;
-  --color-stone-500: #687a9d;
-  --color-stone-600: #4a5c7e;
-  --color-stone-700: #304365;
-  --color-stone-800: #1a315d;
-  --color-ink-black: #09265f;
-  --color-char: #0b2d70;
-  --color-accent: #123b89;
-  --color-accent-strong: #082258;
-  --color-navy: #09265f;
-  --color-periwinkle: #748dc9;
-  --color-gold: #f4b400;
-  --color-gold-100: #fff1bf;
-  --color-gold-200: #ffe18a;
+  --color-bone: #e8ecf6;
+  --color-stone-200: #c5cfe8;
+  --color-stone-400: #6a7fc0;
+  --color-stone-500: #4c619e;
+  --color-stone-600: #314880;
+  --color-stone-700: #18346b;
+  --color-stone-800: #092666;
+  --color-ink-black: #001f5f;
+  --color-char: #001f5f;
+  --color-accent: #001f5f;
+  --color-accent-strong: #001442;
+  --color-navy: #001f5f;
+  --color-periwinkle: #6a7fc0;
+  --color-gold: #f8b800;
+  --color-gold-100: #fff3c4;
+  --color-gold-200: #ffd54f;
 
-  /* Existing Tailwind blue utilities now use the reference palette. */
-  --color-blue-50: #f0f3fa;
-  --color-blue-100: #e2e8f6;
-  --color-blue-200: #cad5ed;
-  --color-blue-300: #adbee3;
-  --color-blue-400: #91a6d6;
-  --color-blue-500: #748dc9;
-  --color-blue-600: #5a76b2;
-  --color-blue-700: #3b5a97;
-  --color-blue-800: #25447e;
-  --color-blue-900: #12356f;
-  --color-blue-950: #09265f;
-  --color-amber-100: #fff1bf;
-  --color-amber-900: #654c00;
+  /* Tailwind blue utilities harmonized with Azul Brant (#001F5F + #6A7FC0). */
+  --color-blue-50: #eef1fa;
+  --color-blue-100: #dce3f5;
+  --color-blue-200: #bac7ea;
+  --color-blue-300: #93a6db;
+  --color-blue-400: #6a7fc0;
+  --color-blue-500: #556db4;
+  --color-blue-600: #3a559d;
+  --color-blue-700: #224085;
+  --color-blue-800: #112f72;
+  --color-blue-900: #002369;
+  --color-blue-950: #001f5f;
+  --color-amber-100: #fff3c4;
+  --color-amber-900: #5c4300;
 
   /* Typography.
      Face variables are injected by next/font in the root layout:
@@ -104,8 +104,8 @@
     --radius-buttons: 6px;
 
     /* Surfaces */
-    --surface-canvas: #f5f5f2;
-    --surface-subtle-wash: #eef1f7;
+    --surface-canvas: #e8ecf6;
+    --surface-subtle-wash: #eef1fa;
     --surface-card: #ffffff;
     --surface-elevated: #ffffff;
 
@@ -132,7 +132,7 @@
   }
 
   body {
-    background-color: var(--color-newsprint);
+    background-color: var(--surface-canvas);
     color: var(--color-ink-black);
     font-family: var(--font-geist);
     font-size: 14px;

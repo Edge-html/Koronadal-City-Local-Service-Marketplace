@@ -87,35 +87,44 @@ export function WorkerHome() {
 
   if (profileLoaded && jobs !== null && !worker && !error) {
     return (
-      <section className="section container-page">
-        <p className="label">Worker home</p>
-        <h1 className="mt-3 font-[family-name:var(--font-display)] text-[44px] leading-[1.05] text-ink-black sm:text-[56px]">
-          Get ready for job requests.
-        </h1>
-        <p className="mt-4 max-w-[54ch] text-[16px] leading-[1.5] text-stone-600">
-          Finish your worker profile to appear in the directory and receive job requests.
-        </p>
-        <Link href="/dashboard/worker/onboarding" className="btn-primary mt-6 w-fit no-underline">
-          Complete worker profile
-        </Link>
-      </section>
+      <div className="bg-navy py-16 text-newsprint">
+        <section className="container-page">
+          <p className="label text-periwinkle">Worker home</p>
+          <h1 className="mt-3 font-[family-name:var(--font-display)] text-[44px] leading-[1.05] text-newsprint sm:text-[56px]">
+            Get ready for job requests.
+          </h1>
+          <p className="mt-4 max-w-[54ch] text-[16px] leading-[1.5] text-newsprint/85">
+            Finish your worker profile to appear in the directory and receive job requests.
+          </p>
+          <Link href="/dashboard/worker/onboarding" className="btn-primary mt-6 w-fit border-gold bg-gold font-semibold text-navy no-underline hover:border-gold-200 hover:bg-gold-200">
+            Complete worker profile
+          </Link>
+        </section>
+      </div>
     );
   }
 
   if (worker && !worker.verified) {
     return (
-      <section className="section container-page">
-        <p className="label">Worker home</p>
-        <h1 className="mt-3 font-[family-name:var(--font-display)] text-[44px] leading-[1.05] text-ink-black sm:text-[56px]">
-          Your worker profile is under review.
-        </h1>
-        <p className="mt-4 max-w-[54ch] text-[16px] leading-[1.5] text-stone-600">
-          An administrator needs to approve your credentials before households can find your profile or send requests.
-        </p>
-        <Link href="/dashboard/worker/credentials" className="btn-primary mt-6 w-fit no-underline">
-          Review your credentials
-        </Link>
-      </section>
+      <div className="bg-navy py-16 text-newsprint">
+        <section className="container-page">
+          <p className="label text-periwinkle">Worker home</p>
+          <h1 className="mt-3 font-[family-name:var(--font-display)] text-[44px] leading-[1.05] text-newsprint sm:text-[56px]">
+            Your worker profile is under review.
+          </h1>
+          <p className="mt-4 max-w-[54ch] text-[16px] leading-[1.5] text-newsprint/85">
+            An administrator needs to approve your credentials before households can find your profile or send requests.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/dashboard/worker/credentials" className="btn-primary w-fit border-gold bg-gold font-semibold text-navy no-underline hover:border-gold-200 hover:bg-gold-200">
+              Review your credentials
+            </Link>
+            <Link href="/dashboard/worker/profile" className="btn-neutral w-fit border-periwinkle/60 bg-white/10 text-newsprint no-underline hover:bg-white/20">
+              Edit services &amp; resume
+            </Link>
+          </div>
+        </section>
+      </div>
     );
   }
 
